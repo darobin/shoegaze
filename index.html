@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shoegaze — Shoelace Theme Studio</title>
+<link id="sl-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn/themes/light.css">
+<link id="sl-dark"  rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn/themes/dark.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn/shoelace-autoloader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--sl-font-sans);
+  background: var(--sl-color-neutral-50);
+  color: var(--sl-color-neutral-900);
+}
+
+/* ── Header ──────────────────────────────────── */
+#app-header {
+  position: sticky; top: 0; z-index: 200;
+  display: flex; align-items: center; gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--sl-color-neutral-0);
+  border-bottom: 1px solid var(--sl-color-neutral-200);
+  box-shadow: var(--sl-shadow-small);
+}
+#app-header .brand { flex: 1; display: flex; align-items: baseline; gap: 0.5rem; }
+#app-header .brand h1 { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--sl-color-primary-600); }
+#app-header .brand span { font-size: 0.85rem; color: var(--sl-color-neutral-500); }
+#app-header .actions { display: flex; gap: 0.5rem; align-items: center; }
+
+/* ── Showcase ────────────────────────────────── */
+#showcase {
+  max-width: 1200px; margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+  display: flex; flex-direction: column; gap: 3rem;
+}
+.section-title {
+  font-size: 1.1rem; font-weight: 600;
+  color: var(--sl-color-neutral-700);
+  margin: 0 0 1.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--sl-color-primary-100);
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.section-title::before {
+  content: ''; display: block;
+  width: 4px; height: 1.1em; border-radius: 2px;
+  background: var(--sl-color-primary-500);
+}
+.demo-group { margin-bottom: 1.25rem; }
+.demo-group-label {
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--sl-color-neutral-500);
+  margin-bottom: 0.5rem;
+}
+.demo-row {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+}
+.demo-col { display: flex; flex-direction: column; gap: 0.5rem; }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.demo-grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+
+/* ── Theme Drawer Internals ──────────────────── */
+.theme-tabs { height: 100%; }
+.token-section { margin-bottom: 1.5rem; }
+.token-section h3 {
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--sl-color-neutral-500);
+  margin: 0 0 0.75rem;
+}
+
+/* Color editor */
+.color-row { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem; }
+.color-item { display: flex; align-items: center; gap: 0.75rem; }
+.color-item label { width: 5rem; font-size: 0.875rem; font-weight: 500; flex-shrink: 0; }
+.color-item input[type=color] { width: 2.5rem; height: 2rem; border: 1px solid var(--sl-color-neutral-300); border-radius: 4px; cursor: pointer; padding: 2px; }
+.color-scale-preview { display: flex; flex: 1; height: 1.5rem; border-radius: 4px; overflow: hidden; }
+.color-scale-preview span { flex: 1; }
+
+/* Font picker */
+.font-picker-wrap { position: relative; margin-bottom: 1rem; }
+.font-picker-wrap label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.4rem; }
+.font-picker-input-row { display: flex; gap: 0.5rem; align-items: center; }
+.font-picker-input-row input[type=text] {
+  flex: 1; height: 2.25rem; padding: 0 0.75rem;
+  border: 1px solid var(--sl-color-neutral-300); border-radius: var(--sl-border-radius-medium);
+  font-size: 0.875rem; background: var(--sl-color-neutral-0); color: var(--sl-color-neutral-900);
+}
+.font-picker-input-row input[type=text]:focus { outline: var(--sl-focus-ring); }
+.font-preview { font-size: 1rem; margin-top: 0.4rem; color: var(--sl-color-neutral-700); min-height: 1.5rem; }
+.font-dropdown {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 10;
+  background: var(--sl-color-neutral-0); border: 1px solid var(--sl-color-neutral-300);
+  border-radius: var(--sl-border-radius-medium); box-shadow: var(--sl-shadow-large);
+  max-height: 200px; overflow-y: auto; display: none;
+}
+.font-dropdown.open { display: block; }
+.font-dropdown-item {
+  padding: 0.5rem 0.75rem; cursor: pointer; font-size: 0.875rem;
+  border-bottom: 1px solid var(--sl-color-neutral-100);
+}
+.font-dropdown-item:hover { background: var(--sl-color-primary-50); }
+.font-dropdown-item:last-child { border-bottom: none; }
+
+/* Slider rows */
+.slider-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; }
+.slider-row label { width: 7rem; font-size: 0.8rem; color: var(--sl-color-neutral-700); flex-shrink: 0; }
+.slider-row input[type=range] { flex: 1; }
+.slider-row .val { width: 4rem; text-align: right; font-size: 0.8rem; color: var(--sl-color-neutral-600); font-variant-numeric: tabular-nums; }
+.reset-btn {
+  background: none; border: none; cursor: pointer; padding: 0 0.15rem; font-size: 0.85rem;
+  color: var(--sl-color-neutral-300); line-height: 1; transition: color var(--sl-transition-fast);
+  flex-shrink: 0;
+}
+.reset-btn:hover { color: var(--sl-color-primary-500); }
+.reset-btn.changed { color: var(--sl-color-neutral-500); }
+
+/* Drawer footer */
+.drawer-footer { display: flex; justify-content: space-between; gap: 0.5rem; }
+
+/* ── Demo-specific helpers ───────────────────── */
+.icon-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.icon-list sl-icon { font-size: 1.5rem; color: var(--sl-color-primary-600); }
+.avatar-row { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.card-demo { max-width: 280px; }
+.card-demo [slot=image] { height: 140px; background: linear-gradient(135deg, var(--sl-color-primary-200), var(--sl-color-primary-600)); display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem; }
+.split-demo { height: 200px; border: 1px solid var(--sl-color-neutral-200); border-radius: var(--sl-border-radius-large); overflow: hidden; }
+.split-panel-section { padding: 1rem; }
+.progress-col { display: flex; flex-direction: column; gap: 0.75rem; }
+.skeleton-group { display: flex; flex-direction: column; gap: 0.5rem; max-width: 360px; }
+.format-table { border-collapse: collapse; font-size: 0.875rem; }
+.format-table td { padding: 0.3rem 1rem 0.3rem 0; }
+.format-table td:first-child { color: var(--sl-color-neutral-500); font-size: 0.8rem; width: 9rem; }
+.carousel-demo { --aspect-ratio: 16/9; max-width: 500px; }
+.carousel-demo sl-carousel-item {
+  display: flex; align-items: center; justify-content: center;
+  height: 200px; font-size: 2rem; font-weight: 700; color: white;
+}
+.qr-row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; }
+
+/* ── Dark mode: ensure whole page uses dark surface colours ── */
+.sl-theme-dark { color-scheme: dark; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══════════════════════════════════════════════ -->
+<header id="app-header">
+  <div class="brand">
+    <h1>Shoegaze</h1>
+    <span>Shoelace Theme Studio</span>
+  </div>
+  <div class="actions">
+    <sl-button id="btn-edit" variant="primary" size="small">
+      <sl-icon slot="prefix" name="palette2"></sl-icon> Edit Theme
+    </sl-button>
+    <sl-button id="btn-load" size="small">
+      <sl-icon slot="prefix" name="upload"></sl-icon> Load CSS
+    </sl-button>
+    <sl-button id="btn-save" variant="success" size="small">
+      <sl-icon slot="prefix" name="download"></sl-icon> Save CSS
+    </sl-button>
+    <sl-tooltip content="Toggle dark mode">
+      <sl-icon-button id="btn-dark" name="moon" label="Dark mode"></sl-icon-button>
+    </sl-tooltip>
+  </div>
+</header>
+
+<!-- ═══ THEME DRAWER ══════════════════════════════════════════ -->
+<sl-drawer id="theme-drawer" label="Edit Theme" placement="end" style="--size:400px">
+  <sl-tab-group class="theme-tabs">
+    <sl-tab slot="nav" panel="colors">Colors</sl-tab>
+    <sl-tab slot="nav" panel="typography">Typography</sl-tab>
+    <sl-tab slot="nav" panel="shape">Shape</sl-tab>
+    <sl-tab slot="nav" panel="effects">Effects</sl-tab>
+    <sl-tab slot="nav" panel="components">Components</sl-tab>
+
+    <!-- Colors tab -->
+    <sl-tab-panel name="colors" style="padding:0.5rem 0">
+      <div class="token-section">
+        <h3>Semantic Colors</h3>
+        <p style="font-size:0.8rem;color:var(--sl-color-neutral-500);margin:0 0 0.75rem">Pick a color — hue &amp; saturation generate the full 11-shade scale.</p>
+        <div class="color-row" id="color-controls"></div>
+      </div>
+    </sl-tab-panel>
+
+    <!-- Typography tab -->
+    <sl-tab-panel name="typography" style="padding:0.5rem 0">
+      <div class="token-section">
+        <h3>Font Families</h3>
+        <div id="font-controls"></div>
+      </div>
+      <div class="token-section">
+        <h3>Font Sizes</h3>
+        <div id="size-controls"></div>
+      </div>
+    </sl-tab-panel>
+
+    <!-- Shape tab -->
+    <sl-tab-panel name="shape" style="padding:0.5rem 0">
+      <div class="token-section">
+        <h3>Border Radius</h3>
+        <div id="radius-controls"></div>
+      </div>
+      <div class="token-section">
+        <h3>Spacing Scale</h3>
+        <div id="spacing-controls"></div>
+      </div>
+    </sl-tab-panel>
+
+    <!-- Effects tab -->
+    <sl-tab-panel name="effects" style="padding:0.5rem 0">
+      <div class="token-section">
+        <h3>Transitions</h3>
+        <div id="transition-controls"></div>
+      </div>
+      <div class="token-section">
+        <h3>Focus Ring</h3>
+        <div id="focus-controls"></div>
+      </div>
+    </sl-tab-panel>
+
+    <!-- Components tab -->
+    <sl-tab-panel name="components" style="padding:0.5rem 0">
+      <p style="font-size:.8rem;color:var(--sl-color-neutral-500);margin:0 0 1rem">Component-level CSS tokens. Each section is collapsible.</p>
+      <div id="component-controls"></div>
+    </sl-tab-panel>
+  </sl-tab-group>
+
+  <div slot="footer" class="drawer-footer">
+    <sl-button id="btn-reset" size="small" variant="neutral">Reset</sl-button>
+    <div style="display:flex;gap:.5rem">
+      <sl-button id="btn-drawer-load" size="small">Load CSS</sl-button>
+      <sl-button id="btn-drawer-save" size="small" variant="success">
+        <sl-icon slot="prefix" name="download"></sl-icon> Save CSS
+      </sl-button>
+    </div>
+  </div>
+</sl-drawer>
+
+<!-- ═══ SHOWCASE ══════════════════════════════════════════════ -->
+<main id="showcase"></main>
+
+<!-- Demo dialog/drawer (referenced from showcase) -->
+<sl-dialog id="demo-dialog" label="Example Dialog">
+  <p>This is an <strong>sl-dialog</strong> component. It traps focus and supports keyboard navigation.</p>
+  <sl-button slot="footer" variant="primary" onclick="document.getElementById('demo-dialog').hide()">Close</sl-button>
+</sl-dialog>
+
+<sl-drawer id="demo-drawer" label="Example Drawer" placement="end">
+  <p>This is an <strong>sl-drawer</strong> component. It slides in from any edge of the viewport.</p>
+  <sl-button slot="footer" onclick="document.getElementById('demo-drawer').hide()">Close</sl-button>
+</sl-drawer>
+
+<sl-dialog id="demo-dialog-2" label="Confirm Action">
+  <p>Are you sure you want to proceed with this action?</p>
+  <div slot="footer" style="display:flex;gap:.5rem;justify-content:flex-end">
+    <sl-button onclick="document.getElementById('demo-dialog-2').hide()">Cancel</sl-button>
+    <sl-button variant="danger" onclick="document.getElementById('demo-dialog-2').hide()">Delete</sl-button>
+  </div>
+</sl-dialog>
+
+<input type="file" id="css-file-input" accept=".css" hidden>
+
+<script type="module">
+// ═══════════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════════
+
+const SHADE_STOPS = [[50,97],[100,94],[200,87],[300,77],[400,66],[500,54],[600,44],[700,36],[800,29],[900,22],[950,16]];
+const SEMANTIC_COLORS = [
+  { key: 'primary',  label: 'Primary',  h: 199, s: 89 },
+  { key: 'success',  label: 'Success',  h: 142, s: 69 },
+  { key: 'warning',  label: 'Warning',  h: 38,  s: 92 },
+  { key: 'danger',   label: 'Danger',   h: 0,   s: 90 },
+  { key: 'neutral',  label: 'Neutral',  h: 240, s: 5  },
+];
+
+const DEFAULT_RADII = {
+  small:   { val: 0.1875, unit: 'rem', min: 0, max: 2, step: 0.0625 },
+  medium:  { val: 0.25,   unit: 'rem', min: 0, max: 2, step: 0.0625 },
+  large:   { val: 0.5,    unit: 'rem', min: 0, max: 2, step: 0.0625 },
+  'x-large': { val: 1,   unit: 'rem', min: 0, max: 4, step: 0.125  },
+};
+
+const DEFAULT_SPACING_BASE = 1; // rem multiplier
+const SPACING_STEPS = [
+  ['3x-small',0.125],['2x-small',0.25],['x-small',0.5],['small',0.75],
+  ['medium',1],['large',1.25],['x-large',1.75],['2x-large',2.25],
+  ['3x-large',3],['4x-large',4.5],
+];
+
+const DEFAULT_TRANSITIONS = {
+  'x-fast': 50, fast: 150, medium: 250, slow: 500, 'x-slow': 1000,
+};
+
+const FONT_TYPES = [
+  { key: 'sans',  label: 'Sans-serif', weights: [300,400,500,700] },
+  { key: 'serif', label: 'Serif',      weights: [400,700] },
+  { key: 'mono',  label: 'Monospace',  weights: [400,700] },
+];
+
+// Comprehensive fallback list used when the Google Fonts metadata API is unreachable.
+// Note: the picker also accepts ANY font name typed directly (press Enter).
+const POPULAR_FONTS = [
+  'Abel','Albert Sans','Alegreya','Alegreya Sans','Alfa Slab One','Amatic SC','Anton','Arimo',
+  'Armata','Arvo','Asap','Asap Condensed','Assistant','Barlow','Barlow Condensed','Barlow Semi Condensed',
+  'Be Vietnam Pro','Bebas Neue','Bree Serif','Bitter','BioRhyme','Bricolage Grotesque',
+  'Cabin','Cabin Condensed','Cardo','Catamaran','Chakra Petch','Changa','Chivo','Cinzel',
+  'Comfortaa','Cormorant','Cormorant Garamond','Courier Prime','Crimson Text','Cuprum',
+  'DM Mono','DM Sans','DM Serif Display','Dancing Script','Didact Gothic','Dosis',
+  'EB Garamond','Encode Sans','Encode Sans Condensed','Epilogue','Exo','Exo 2',
+  'Figtree','Fira Code','Fira Mono','Fira Sans','Fira Sans Condensed','Fraunces',
+  'Gantari','Geist','Geist Mono','GFS Didot','Gloria Hallelujah',
+  'Hammersmith One','Hanken Grotesk','Heebo','Hind','Hind Madurai','Hind Siliguri',
+  'IBM Plex Mono','IBM Plex Sans','IBM Plex Serif','Inconsolata','Inter',
+  'JetBrains Mono','Josefin Sans','Josefin Slab','Jost',
+  'Kanit','Karla','Kumbh Sans','Lato','Lexend','Lexend Deca','Libre Baskerville',
+  'Libre Caslon Text','Libre Franklin','Lobster','Lora',
+  'M PLUS 1p','M PLUS Rounded 1c','Manrope','Maven Pro','Merriweather','Merriweather Sans',
+  'Montserrat','Montserrat Alternates','Mukta','Mulish',
+  'Newsreader','Noto Sans','Noto Serif','Nunito','Nunito Sans',
+  'Open Sans','Oswald','Outfit','Overpass','Overpass Mono','Oxygen',
+  'PT Mono','PT Sans','PT Sans Caption','PT Serif','Pacifico','Permanent Marker',
+  'Philosopher','Playfair Display','Playfair Display SC','Plus Jakarta Sans','Poppins',
+  'Quattrocento','Quattrocento Sans','Questrial','Quicksand',
+  'Rajdhani','Raleway','Readex Pro','Red Hat Display','Red Hat Mono','Righteous','Roboto',
+  'Roboto Condensed','Roboto Mono','Roboto Slab','Rubik','Russo One',
+  'Satisfy','Schibsted Grotesk','Sen','Slabo 27px','Sora','Source Code Pro',
+  'Source Sans 3','Source Serif 4','Space Grotesk','Space Mono','Spectral',
+  'Staatliches','Teko','Titillium Web','Ubuntu','Ubuntu Mono','Ubuntu Condensed',
+  'Uncut Sans','Urbanist','Varela Round','Vollkorn','Work Sans','Yanone Kaffeesatz',
+  'Ysabeau','Zilla Slab',
+].sort();
+
+// ─── Component-level design tokens ───────────────────────────
+// Each group has: label, tokens (range/number sliders), colorTokens (color pickers).
+// serialize/deserialize handle tokens whose CSS value isn't just `${val}${unit}`.
+const COMPONENT_TOKEN_GROUPS = [
+  { label: 'Form Controls', tokens: [
+    { key: '--sl-input-height-small',  label: 'Height (S)',  unit: 'rem', def: 1.875, min: 1,   max: 4, step: 0.0625 },
+    { key: '--sl-input-height-medium', label: 'Height (M)',  unit: 'rem', def: 2.5,   min: 1.5, max: 5, step: 0.0625 },
+    { key: '--sl-input-height-large',  label: 'Height (L)',  unit: 'rem', def: 3.125, min: 2,   max: 6, step: 0.0625 },
+    { key: '--sl-input-border-width',  label: 'Border',      unit: 'px',  def: 1,     min: 0,   max: 4, step: 0.5   },
+  ]},
+  { label: 'Toggles (Checkbox · Radio · Switch)', tokens: [
+    { key: '--sl-toggle-size-small',  label: 'Size (S)', unit: 'rem', def: 0.875, min: 0.5, max: 2,   step: 0.0625 },
+    { key: '--sl-toggle-size-medium', label: 'Size (M)', unit: 'rem', def: 1.125, min: 0.75, max: 2.5, step: 0.0625 },
+    { key: '--sl-toggle-size-large',  label: 'Size (L)', unit: 'rem', def: 1.375, min: 1,   max: 3,   step: 0.0625 },
+  ]},
+  { label: 'Panels, Cards & Dialogs', tokens: [
+    { key: '--sl-panel-border-width', label: 'Border width', unit: 'px', def: 1, min: 0, max: 4, step: 0.5 },
+  ], colorTokens: [
+    { key: '--sl-panel-background-color', label: 'Background', ref: '--sl-color-neutral-0' },
+    { key: '--sl-panel-border-color',     label: 'Border',     ref: '--sl-color-neutral-200' },
+  ]},
+  { label: 'Overlay', tokens: [
+    // Special: the actual CSS value is hsl(.../ opacity%)
+    { key: '--sl-overlay-background-color', label: 'Opacity', unit: '%', def: 33, min: 0, max: 100, step: 1,
+      serialize:   v => `hsl(240 3.8% 46.1% / ${v}%)`,
+      deserialize: v => { const m = String(v).match(/\/\s*([\d.]+)/); return m ? parseFloat(m[1]) : 33; },
+    },
+  ]},
+  { label: 'Tooltip', tokens: [
+    { key: '--sl-tooltip-arrow-size', label: 'Arrow size', unit: 'px', def: 6, min: 0, max: 16, step: 1 },
+  ], colorTokens: [
+    { key: '--sl-tooltip-background-color', label: 'Background', ref: '--sl-color-neutral-800' },
+    { key: '--sl-tooltip-color',            label: 'Text color',  ref: '--sl-color-neutral-0' },
+  ]},
+  { label: 'Z-Index Stack', tokens: [
+    { key: '--sl-z-index-drawer',   label: 'Drawer',   unit: '', def: 700,  min: 1, max: 9999, step: 10 },
+    { key: '--sl-z-index-dialog',   label: 'Dialog',   unit: '', def: 800,  min: 1, max: 9999, step: 10 },
+    { key: '--sl-z-index-dropdown', label: 'Dropdown', unit: '', def: 900,  min: 1, max: 9999, step: 10 },
+    { key: '--sl-z-index-toast',    label: 'Toast',    unit: '', def: 950,  min: 1, max: 9999, step: 10 },
+    { key: '--sl-z-index-tooltip',  label: 'Tooltip',  unit: '', def: 1000, min: 1, max: 9999, step: 10 },
+  ]},
+];
+
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+
+const state = {
+  darkMode: false,
+  colors: Object.fromEntries(SEMANTIC_COLORS.map(c => [c.key, { h: c.h, s: c.s }])),
+  surfaceOverrides: {},           // --sl-color-neutral-0 etc
+  fonts: { sans: null, serif: null, mono: null },
+  fontWeights: { sans: [300,400,500,700], serif: [400,700], mono: [400,700] },
+  radii: Object.fromEntries(Object.entries(DEFAULT_RADII).map(([k,v]) => [k, v.val])),
+  spacingBase: DEFAULT_SPACING_BASE,
+  transitionSpeed: 1,             // multiplier
+  focusRingWidth: 3,
+  focusRingOffset: 1,
+  componentTokens: {},              // key → raw CSS value (only overrides)
+  googleFonts: [...POPULAR_FONTS],
+};
+
+let customStyleEl = null;
+
+// ═══════════════════════════════════════════════════════════
+// COLOR UTILITIES
+// ═══════════════════════════════════════════════════════════
+
+function hexToHs(hex) {
+  const r = parseInt(hex.slice(1,3),16)/255;
+  const g = parseInt(hex.slice(3,5),16)/255;
+  const b = parseInt(hex.slice(5,7),16)/255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b), delta = max - min;
+  let h = 0, s = 0;
+  if (delta > 0) {
+    s = delta / (1 - Math.abs(max + min - 1));
+    if (max === r)      h = 60 * (((g-b)/delta) % 6);
+    else if (max === g) h = 60 * ((b-r)/delta + 2);
+    else                h = 60 * ((r-g)/delta + 4);
+    if (h < 0) h += 360;
+  }
+  return { h: Math.round(h), s: Math.round(s * 100) };
+}
+
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1-l);
+  const f = n => {
+    const k = (n + h/30) % 12;
+    return Math.round(255*(l - a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+function generateScale(h, s) {
+  return Object.fromEntries(SHADE_STOPS.map(([shade, l]) => [shade, `hsl(${h}deg ${s}% ${l}%)`]));
+}
+
+// ═══════════════════════════════════════════════════════════
+// APPLY THEME
+// ═══════════════════════════════════════════════════════════
+
+function buildCSS(forExport = false) {
+  const lines = [];
+
+  // Emit colors. In live preview, skip unchanged ones to avoid clobbering
+  // the dark-theme's surface remaps. For export, always emit everything
+  // so the saved CSS is self-contained.
+  for (const { key, h: dh, s: ds } of SEMANTIC_COLORS) {
+    const { h, s } = state.colors[key];
+    if (!forExport && h === dh && s === ds) continue; // unchanged in live mode — skip
+    const scale = generateScale(h, s);
+    for (const [shade, val] of Object.entries(scale)) {
+      lines.push(`  --sl-color-${key}-${shade}: ${val};`);
+    }
+  }
+  // Never touch neutral-0 / neutral-1000 — dark theme must remap them.
+
+  // Fonts
+  for (const { key } of FONT_TYPES) {
+    if (state.fonts[key]) {
+      const fb = key === 'mono' ? 'monospace' : key === 'serif' ? 'serif' : 'sans-serif';
+      lines.push(`  --sl-font-${key}: '${state.fonts[key]}', ${fb};`);
+    }
+  }
+
+  // Border radii
+  for (const [name, val] of Object.entries(state.radii)) {
+    lines.push(`  --sl-border-radius-${name}: ${val}rem;`);
+  }
+
+  // Spacing
+  if (state.spacingBase !== 1) {
+    for (const [name, base] of SPACING_STEPS) {
+      lines.push(`  --sl-spacing-${name}: ${(base * state.spacingBase).toFixed(4).replace(/\.?0+$/,'')}rem;`);
+    }
+  }
+
+  // Transitions
+  if (state.transitionSpeed !== 1) {
+    for (const [name, ms] of Object.entries(DEFAULT_TRANSITIONS)) {
+      lines.push(`  --sl-transition-${name}: ${Math.round(ms * state.transitionSpeed)}ms;`);
+    }
+  }
+
+  // Focus ring
+  lines.push(`  --sl-focus-ring-width: ${state.focusRingWidth}px;`);
+  lines.push(`  --sl-focus-ring-offset: ${state.focusRingOffset}px;`);
+
+  // Component-level token overrides (only emits what was changed)
+  for (const [key, value] of Object.entries(state.componentTokens)) {
+    lines.push(`  ${key}: ${value};`);
+  }
+
+  return lines.join('\n');
+}
+
+function applyTheme() {
+  if (!customStyleEl) {
+    customStyleEl = document.createElement('style');
+    customStyleEl.id = 'sg-custom-theme';
+    document.head.appendChild(customStyleEl);
+  }
+  customStyleEl.textContent = `:root {\n${buildCSS()}\n}`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// GOOGLE FONTS
+// ═══════════════════════════════════════════════════════════
+
+async function loadGoogleFonts() {
+  try {
+    const resp = await fetch('https://fonts.google.com/metadata/fonts');
+    if (!resp.ok) throw new Error();
+    // Strip the anti-XSSI prefix that Google prepends: )]}'
+    let text = await resp.text();
+    if (text.startsWith(")]}'\n")) text = text.slice(5);
+    const data = JSON.parse(text);
+    state.googleFonts = data.familyMetadataList.map(f => f.family).sort();
+  } catch {
+    // use POPULAR_FONTS fallback already set
+  }
+}
+
+const previewLinkEls = {};
+async function previewFont(family, type) {
+  if (!previewLinkEls[type]) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.id = `gf-preview-${type}`;
+    document.head.appendChild(link);
+    previewLinkEls[type] = link;
+  }
+  const weights = state.fontWeights[type].join(';');
+  previewLinkEls[type].href =
+    `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weights}&display=swap`;
+  state.fonts[type] = family;
+  applyTheme();
+  // Update the preview line in the picker
+  const preview = document.querySelector(`#fp-preview-${type}`);
+  if (preview) { preview.style.fontFamily = `'${family}'`; preview.textContent = family; }
+}
+
+function clearFont(type) {
+  if (previewLinkEls[type]) previewLinkEls[type].href = '';
+  state.fonts[type] = null;
+  applyTheme();
+  const preview = document.querySelector(`#fp-preview-${type}`);
+  if (preview) { preview.style.fontFamily = ''; preview.textContent = ''; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// FONT FILE EXPORT (for zip)
+// ═══════════════════════════════════════════════════════════
+
+// Returns { fontFaceCSS: string, files: [{name, data: ArrayBuffer}] }
+// fontFaceCSS uses relative paths like fonts/Inter-400.woff2
+async function fetchFontFiles(family, weights) {
+  const url = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weights.join(';')}&display=swap`;
+  let css;
+  try { css = await fetch(url).then(r => r.text()); }
+  catch (e) { return { fontFaceCSS: `/* Could not fetch ${family}: ${e.message} */\n`, files: [] }; }
+
+  // Parse all @font-face blocks with their preceding comment (subset label)
+  const re = /(\/\*\s*([\w-]+)\s*\*\/\s*)?(@font-face\s*\{[^}]+\})/g;
+  const entries = [];
+  let m;
+  while ((m = re.exec(css)) !== null) {
+    const subset = (m[2] || '').toLowerCase().trim();
+    const block  = m[3];
+    // Keep only the basic Latin block to keep file sizes reasonable
+    if (subset && subset !== 'latin') continue;
+    const weightM  = block.match(/font-weight:\s*([\d]+)/);
+    const styleM   = block.match(/font-style:\s*(\w+)/);
+    const srcUrlM  = block.match(/url\(([^)]+)\)\s*format\('woff2'\)/);
+    const unicodeM = block.match(/unicode-range:\s*([^;]+);/);
+    if (!weightM || !srcUrlM) continue;
+    entries.push({
+      weight: weightM[1],
+      style:  styleM?.[1] ?? 'normal',
+      srcUrl: srcUrlM[1].replace(/['"]/g, ''),
+      unicode: unicodeM?.[1] ?? null,
+    });
+  }
+
+  // Deduplicate by weight+style (in case multiple latin-ish blocks slip through)
+  const seen = new Set();
+  const unique = entries.filter(e => {
+    const k = `${e.weight}-${e.style}`;
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+
+  const safeName = family.replace(/\s+/g, '-');
+  let fontFaceCSS = `/* Font: ${family} */\n`;
+  const files = [];
+
+  for (const { weight, style, srcUrl, unicode } of unique) {
+    const styleSuffix = style !== 'normal' ? `-${style}` : '';
+    const localName   = `fonts/${safeName}-${weight}${styleSuffix}.woff2`;
+
+    fontFaceCSS += `@font-face {\n`;
+    fontFaceCSS += `  font-family: '${family}';\n`;
+    fontFaceCSS += `  font-style: ${style};\n`;
+    fontFaceCSS += `  font-weight: ${weight};\n`;
+    fontFaceCSS += `  font-display: swap;\n`;
+    fontFaceCSS += `  src: url('./${localName}') format('woff2');\n`;
+    if (unicode) fontFaceCSS += `  unicode-range: ${unicode};\n`;
+    fontFaceCSS += `}\n`;
+
+    try {
+      const data = await fetch(srcUrl).then(r => r.arrayBuffer());
+      files.push({ name: localName, data });
+    } catch (e) {
+      fontFaceCSS += `/* Warning: could not download ${localName}: ${e.message} */\n`;
+    }
+  }
+
+  return { fontFaceCSS: fontFaceCSS + '\n', files };
+}
+
+// ═══════════════════════════════════════════════════════════
+// CSS EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════════
+
+function triggerDownload(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function exportCSS() {
+  const btns = [document.getElementById('btn-save'), document.getElementById('btn-drawer-save')];
+  btns.forEach(b => { b.loading = true; });
+  try {
+    const header = '/* Generated by Shoegaze — Shoelace Theme Studio\n'
+      + '   Load theme.css AFTER shoelace/themes/light.css to apply the theme. */\n\n';
+
+    let fontFaceCSS = '';
+    const allFontFiles = [];
+
+    for (const { key } of FONT_TYPES) {
+      if (state.fonts[key]) {
+        const { fontFaceCSS: css, files } = await fetchFontFiles(state.fonts[key], state.fontWeights[key]);
+        fontFaceCSS += css;
+        allFontFiles.push(...files);
+      }
+    }
+
+    const rootCSS = ':root {\n' + buildCSS(true) + '\n}\n';
+    const fullCSS = header + fontFaceCSS + rootCSS;
+
+    if (allFontFiles.length > 0) {
+      // ZIP: theme.css + fonts/ directory
+      const zip = new JSZip();
+      zip.file('theme.css', fullCSS);
+      for (const { name, data } of allFontFiles) {
+        zip.file(name, data);
+      }
+      const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      triggerDownload(blob, 'shoegaze-theme.zip');
+      showToast(`Saved as ZIP — theme.css + ${allFontFiles.length} font file(s)`, 'success');
+    } else {
+      // Plain CSS (no fonts)
+      triggerDownload(new Blob([fullCSS], { type: 'text/css' }), 'shoegaze-theme.css');
+      showToast('Theme CSS saved!', 'success');
+    }
+  } catch (err) {
+    showToast('Export failed: ' + err.message, 'danger');
+    console.error(err);
+  } finally {
+    btns.forEach(b => { b.loading = false; });
+  }
+}
+
+function importCSS(text) {
+  // Apply embedded @font-face blocks (base64 data URIs)
+  const ffBlocks = [...text.matchAll(/@font-face\s*\{[^}]+\}/g)].map(m => m[0]);
+  if (ffBlocks.length) {
+    let style = document.getElementById('sg-imported-fonts');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'sg-imported-fonts';
+      document.head.appendChild(style);
+    }
+    style.textContent = ffBlocks.join('\n');
+  }
+
+  // Parse :root block and sync state
+  const rootMatch = text.match(/:root\s*\{([\s\S]*?)\}/);
+  if (!rootMatch) { showToast('No :root block found in CSS', 'warning'); return; }
+
+  const props = [...rootMatch[1].matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)];
+  for (const [, name, rawVal] of props) {
+    const value = rawVal.trim();
+
+    // Sync color state from the 500 shade (representative hue/sat)
+    const colorMatch = name.match(/^sl-color-(primary|success|warning|danger|neutral)-500$/);
+    if (colorMatch) {
+      const hslMatch = value.match(/hsl\((\d+)deg\s+([\d.]+)%/);
+      if (hslMatch) state.colors[colorMatch[1]] = { h: +hslMatch[1], s: +hslMatch[2] };
+    }
+
+    // Sync font families
+    const fontMatch = name.match(/^sl-font-(sans|serif|mono)$/);
+    if (fontMatch) {
+      // Strip quotes and fallback stack: 'Inter', sans-serif → Inter
+      const fam = value.replace(/^['"]([^'"]+)['"].*/, '$1').trim();
+      if (fam && !fam.startsWith('var(') && !fam.startsWith('-')) {
+        state.fonts[fontMatch[1]] = fam;
+        previewFont(fam, fontMatch[1]);
+      }
+    }
+
+    // Sync border radii
+    const radMatch = name.match(/^sl-border-radius-(small|medium|large|x-large)$/);
+    if (radMatch) {
+      const numMatch = value.match(/([\d.]+)rem/);
+      if (numMatch) state.radii[radMatch[1]] = +numMatch[1];
+    }
+
+    // Sync component tokens — any key that matches a known component token
+    const allCompKeys = new Set(
+      COMPONENT_TOKEN_GROUPS.flatMap(g => [
+        ...(g.tokens ?? []).map(t => t.key),
+        ...(g.colorTokens ?? []).map(t => t.key),
+      ])
+    );
+    if (allCompKeys.has(`--${name}`)) {
+      state.componentTokens[`--${name}`] = value;
+    }
+  }
+
+  // Rebuild the live theme from synced state
+  applyTheme();
+
+  // Rebuild all editor controls to reflect imported values
+  buildColorControls();
+  buildRadiusControls();
+  buildFontControls();
+  buildComponentControls();
+
+  showToast('Theme loaded!', 'success');
+}
+
+// ═══════════════════════════════════════════════════════════
+// THEME EDITOR UI BUILDERS
+// ═══════════════════════════════════════════════════════════
+
+function updateScalePreview(key) {
+  const { h, s } = state.colors[key];
+  const scale = generateScale(h, s);
+  const el = document.getElementById(`scale-${key}`);
+  if (!el) return;
+  el.innerHTML = SHADE_STOPS.map(([shade]) =>
+    `<span title="${shade}" style="background:${scale[shade]}"></span>`
+  ).join('');
+}
+
+function buildColorControls() {
+  const container = document.getElementById('color-controls');
+  if (!container) return;
+  container.innerHTML = '';
+
+  for (const c of SEMANTIC_COLORS) {
+    const { key, label, h: dh, s: ds } = c;
+    const { h, s } = state.colors[key];
+    const hex500 = hslToHex(h, s, 54);
+    const isChanged = h !== dh || s !== ds;
+    const row = document.createElement('div');
+    row.className = 'color-item';
+    row.style.flexDirection = 'column'; row.style.alignItems = 'stretch';
+    row.innerHTML = `
+      <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.35rem">
+        <label style="width:5rem;font-size:.875rem;font-weight:500">${label}</label>
+        <input type="color" id="cp-${key}" value="${hex500}" title="Pick ${label} color">
+        <div class="color-scale-preview" id="scale-${key}"></div>
+        <button class="reset-btn${isChanged?' changed':''}" id="reset-color-${key}" title="Reset ${label} to default">↺</button>
+      </div>
+    `;
+    container.appendChild(row);
+    updateScalePreview(key);
+
+    document.getElementById(`cp-${key}`).addEventListener('input', e => {
+      const { h, s } = hexToHs(e.target.value);
+      state.colors[key] = { h, s };
+      applyTheme();
+      updateScalePreview(key);
+      document.getElementById(`reset-color-${key}`)?.classList.add('changed');
+    });
+
+    document.getElementById(`reset-color-${key}`).addEventListener('click', () => {
+      state.colors[key] = { h: dh, s: ds };
+      applyTheme();
+      buildColorControls(); // cheapest way to refresh this group
+    });
+  }
+}
+
+function buildFontControls() {
+  const container = document.getElementById('font-controls');
+  if (!container) return;
+  container.innerHTML = '';
+
+  for (const { key, label } of FONT_TYPES) {
+    const wrap = document.createElement('div');
+    wrap.className = 'font-picker-wrap';
+    wrap.innerHTML = `
+      <label>${label} <small style="color:var(--sl-color-neutral-400);font-weight:400">(--sl-font-${key})</small></label>
+      <div class="font-picker-input-row">
+        <input type="text" id="fp-${key}" placeholder="Type a name or search…" autocomplete="off">
+        <sl-icon-button name="x-circle" id="fp-clear-${key}" label="Clear font" style="font-size:1.2rem"></sl-icon-button>
+      </div>
+      <p style="font-size:.72rem;color:var(--sl-color-neutral-400);margin:.2rem 0 0">
+        Pick from list or type any Google Font name and press <kbd style="font-size:.7rem;padding:.1em .3em;border:1px solid var(--sl-color-neutral-300);border-radius:3px">Enter</kbd>
+      </p>
+      <div class="font-dropdown" id="fp-drop-${key}"></div>
+      <div class="font-preview" id="fp-preview-${key}"></div>
+    `;
+    container.appendChild(wrap);
+
+    const input = wrap.querySelector(`#fp-${key}`);
+    const drop  = wrap.querySelector(`#fp-drop-${key}`);
+    const clr   = wrap.querySelector(`#fp-clear-${key}`);
+
+    if (state.fonts[key]) {
+      input.value = state.fonts[key];
+      const prev = wrap.querySelector(`#fp-preview-${key}`);
+      prev.style.fontFamily = `'${state.fonts[key]}'`;
+      prev.textContent = state.fonts[key];
+    }
+
+    input.addEventListener('input', () => {
+      const q = input.value.toLowerCase();
+      if (!q) { drop.innerHTML=''; drop.classList.remove('open'); return; }
+      const matches = state.googleFonts.filter(f => f.toLowerCase().includes(q)).slice(0, 30);
+      drop.innerHTML = matches.map(f => `<div class="font-dropdown-item" data-family="${f}">${f}</div>`).join('');
+      drop.classList.toggle('open', matches.length > 0);
+    });
+
+    drop.addEventListener('mousedown', e => {
+      const item = e.target.closest('.font-dropdown-item');
+      if (!item) return;
+      e.preventDefault();
+      const family = item.dataset.family;
+      input.value = family;
+      drop.classList.remove('open');
+      previewFont(family, key);
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const family = input.value.trim();
+        if (family) { drop.classList.remove('open'); previewFont(family, key); }
+        e.preventDefault();
+      }
+    });
+
+    input.addEventListener('blur', () => setTimeout(() => drop.classList.remove('open'), 150));
+
+    clr.addEventListener('click', () => {
+      input.value = '';
+      clearFont(key);
+    });
+  }
+
+  // Font size base slider
+  const sizeContainer = document.getElementById('size-controls');
+  if (!sizeContainer) return;
+  sizeContainer.innerHTML = `
+    <p style="font-size:.8rem;color:var(--sl-color-neutral-500);margin:0 0 .75rem">Scale all font sizes proportionally.</p>
+    <div class="slider-row">
+      <label>Size scale</label>
+      <input type="range" id="font-scale" min="0.75" max="1.5" step="0.05" value="1">
+      <span class="val" id="font-scale-val">1×</span>
+    </div>
+  `;
+  const fontScaleInput = document.getElementById('font-scale');
+  fontScaleInput.addEventListener('input', () => {
+    const scale = parseFloat(fontScaleInput.value);
+    document.getElementById('font-scale-val').textContent = `${scale}×`;
+    const sizes = [
+      ['2x-small',0.625],['x-small',0.75],['small',0.875],['medium',1],
+      ['large',1.25],['x-large',1.5],['2x-large',2],['3x-large',3],['4x-large',4.5],
+    ];
+    for (const [name, base] of sizes) {
+      document.documentElement.style.setProperty(`--sl-font-size-${name}`, `${(base*scale).toFixed(3).replace(/\.?0+$/,'')}rem`);
+    }
+  });
+}
+
+function buildRadiusControls() {
+  const container = document.getElementById('radius-controls');
+  if (!container) return;
+  container.innerHTML = '';
+
+  for (const [name, cfg] of Object.entries(DEFAULT_RADII)) {
+    const val = state.radii[name];
+    const isChanged = val !== cfg.val;
+    const row = document.createElement('div');
+    row.className = 'slider-row';
+    row.innerHTML = `
+      <label>${name}</label>
+      <input type="range" id="radius-${name}" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${val}">
+      <span class="val" id="radius-val-${name}">${val}rem</span>
+      <button class="reset-btn${isChanged ? ' changed' : ''}" id="reset-radius-${name}" title="Reset to default">↺</button>
+    `;
+    container.appendChild(row);
+
+    const input = row.querySelector(`#radius-${name}`);
+    const resetBtn = row.querySelector(`#reset-radius-${name}`);
+
+    input.addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      state.radii[name] = v;
+      document.getElementById(`radius-val-${name}`).textContent = `${v}rem`;
+      resetBtn.classList.toggle('changed', v !== cfg.val);
+      applyTheme();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      state.radii[name] = cfg.val;
+      input.value = cfg.val;
+      document.getElementById(`radius-val-${name}`).textContent = `${cfg.val}rem`;
+      resetBtn.classList.remove('changed');
+      applyTheme();
+    });
+  }
+}
+
+function buildSpacingControls() {
+  const container = document.getElementById('spacing-controls');
+  if (!container) return;
+  container.innerHTML = `
+    <p style="font-size:.8rem;color:var(--sl-color-neutral-500);margin:0 0 .75rem">Scale all spacing values proportionally.</p>
+    <div class="slider-row">
+      <label>Spacing scale</label>
+      <input type="range" id="spacing-scale" min="0.5" max="2" step="0.05" value="${state.spacingBase}">
+      <span class="val" id="spacing-val">${state.spacingBase}×</span>
+    </div>
+  `;
+  document.getElementById('spacing-scale').addEventListener('input', e => {
+    state.spacingBase = parseFloat(e.target.value);
+    document.getElementById('spacing-val').textContent = `${state.spacingBase}×`;
+    applyTheme();
+  });
+}
+
+function buildTransitionControls() {
+  const container = document.getElementById('transition-controls');
+  if (!container) return;
+  container.innerHTML = `
+    <p style="font-size:.8rem;color:var(--sl-color-neutral-500);margin:0 0 .75rem">Scale all transition durations (lower = snappier).</p>
+    <div class="slider-row">
+      <label>Speed scale</label>
+      <input type="range" id="trans-scale" min="0.1" max="3" step="0.1" value="1">
+      <span class="val" id="trans-val">1×</span>
+    </div>
+  `;
+  document.getElementById('trans-scale').addEventListener('input', e => {
+    state.transitionSpeed = parseFloat(e.target.value);
+    document.getElementById('trans-val').textContent = `${state.transitionSpeed}×`;
+    applyTheme();
+  });
+
+  const focusContainer = document.getElementById('focus-controls');
+  if (!focusContainer) return;
+  focusContainer.innerHTML = `
+    <div class="slider-row">
+      <label>Ring width</label>
+      <input type="range" id="focus-width" min="1" max="6" step="0.5" value="${state.focusRingWidth}">
+      <span class="val" id="focus-width-val">${state.focusRingWidth}px</span>
+    </div>
+    <div class="slider-row">
+      <label>Ring offset</label>
+      <input type="range" id="focus-offset" min="0" max="4" step="0.5" value="${state.focusRingOffset}">
+      <span class="val" id="focus-offset-val">${state.focusRingOffset}px</span>
+    </div>
+  `;
+  document.getElementById('focus-width').addEventListener('input', e => {
+    state.focusRingWidth = parseFloat(e.target.value);
+    document.getElementById('focus-width-val').textContent = `${state.focusRingWidth}px`;
+    applyTheme();
+  });
+  document.getElementById('focus-offset').addEventListener('input', e => {
+    state.focusRingOffset = parseFloat(e.target.value);
+    document.getElementById('focus-offset-val').textContent = `${state.focusRingOffset}px`;
+    applyTheme();
+  });
+}
+
+// ─── Resolve a CSS variable to a hex colour via a hidden element ─────────────
+function resolveColorVar(cssVar) {
+  const el = document.createElement('span');
+  el.style.cssText = `display:none;color:var(${cssVar},transparent)`;
+  document.body.appendChild(el);
+  const rgb = getComputedStyle(el).color;
+  document.body.removeChild(el);
+  const m = rgb.match(/\d+/g);
+  if (!m || m.length < 3) return '#888888';
+  return '#' + m.slice(0,3).map(x => parseInt(x).toString(16).padStart(2,'0')).join('');
+}
+
+// ─── Component controls ───────────────────────────────────────────────────────
+function buildComponentControls() {
+  const container = document.getElementById('component-controls');
+  if (!container) return;
+  container.innerHTML = '';
+
+  for (const group of COMPONENT_TOKEN_GROUPS) {
+    const details = document.createElement('sl-details');
+    details.setAttribute('summary', group.label);
+    details.style.cssText = 'margin-bottom:.5rem';
+
+    const content = document.createElement('div');
+
+    // Numeric/range slider tokens
+    for (const tok of (group.tokens ?? [])) {
+      const cur = state.componentTokens[tok.key];
+      // Deserialize from stored value back to slider number
+      const num = cur !== undefined
+        ? (tok.deserialize ? tok.deserialize(cur) : parseFloat(cur))
+        : tok.def;
+
+      const isChanged = cur !== undefined;
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      const safeId = tok.key.replace(/[^a-zA-Z0-9]/g, '_');
+      row.innerHTML = `
+        <label title="${tok.key}">${tok.label}</label>
+        <input type="range" id="${safeId}" min="${tok.min}" max="${tok.max}" step="${tok.step}" value="${num}">
+        <span class="val" id="${safeId}_val">${num}${tok.unit}</span>
+        <button class="reset-btn${isChanged ? ' changed' : ''}" id="${safeId}_reset" title="Reset to default">↺</button>
+      `;
+      content.appendChild(row);
+
+      const input = row.querySelector(`#${safeId}`);
+      const resetBtn = row.querySelector(`#${safeId}_reset`);
+
+      input.addEventListener('input', e => {
+        const v = parseFloat(e.target.value);
+        row.querySelector(`#${safeId}_val`).textContent = `${v}${tok.unit}`;
+        const cssVal = tok.serialize ? tok.serialize(v) : `${v}${tok.unit}`;
+        state.componentTokens[tok.key] = cssVal;
+        resetBtn.classList.add('changed');
+        applyTheme();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        delete state.componentTokens[tok.key];
+        input.value = tok.def;
+        row.querySelector(`#${safeId}_val`).textContent = `${tok.def}${tok.unit}`;
+        resetBtn.classList.remove('changed');
+        applyTheme();
+      });
+    }
+
+    // Color picker tokens
+    for (const ctok of (group.colorTokens ?? [])) {
+      const safeId = ctok.key.replace(/[^a-zA-Z0-9]/g, '_');
+      // Resolve initial colour from the CSS variable reference
+      const initHex = resolveColorVar(ctok.ref ?? ctok.key);
+      const storedHex = state.componentTokens[ctok.key]
+        ? state.componentTokens[ctok.key]
+        : initHex;
+
+      const isChanged = !!state.componentTokens[ctok.key];
+      const row = document.createElement('div');
+      row.className = 'color-item';
+      row.innerHTML = `
+        <label style="width:7rem;font-size:.875rem;font-weight:500" title="${ctok.key}">${ctok.label}</label>
+        <input type="color" id="${safeId}" value="${storedHex}">
+        <span style="font-size:.75rem;color:var(--sl-color-neutral-500);flex:1">${ctok.key}</span>
+        <button class="reset-btn${isChanged ? ' changed' : ''}" id="${safeId}_reset" title="Reset to default">↺</button>
+      `;
+      content.appendChild(row);
+
+      const input = row.querySelector(`#${safeId}`);
+      const resetBtn = row.querySelector(`#${safeId}_reset`);
+
+      input.addEventListener('input', e => {
+        state.componentTokens[ctok.key] = e.target.value;
+        resetBtn.classList.add('changed');
+        applyTheme();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        delete state.componentTokens[ctok.key];
+        // Restore resolved default colour
+        input.value = resolveColorVar(ctok.ref ?? ctok.key);
+        resetBtn.classList.remove('changed');
+        applyTheme();
+      });
+    }
+
+    details.appendChild(content);
+    container.appendChild(details);
+  }
+}
+
+function resetTheme() {
+  customStyleEl && (customStyleEl.textContent = '');
+  document.querySelectorAll('[id^="gf-preview-"]').forEach(l => l.href = '');
+  state.colors = Object.fromEntries(SEMANTIC_COLORS.map(c => [c.key, { h: c.h, s: c.s }]));
+  state.fonts = { sans: null, serif: null, mono: null };
+  state.radii = Object.fromEntries(Object.entries(DEFAULT_RADII).map(([k,v]) => [k, v.val]));
+  state.spacingBase = 1; state.transitionSpeed = 1;
+  state.focusRingWidth = 3; state.focusRingOffset = 1;
+  state.componentTokens = {};
+  document.documentElement.removeAttribute('style');
+  buildColorControls(); buildFontControls(); buildRadiusControls();
+  buildSpacingControls(); buildTransitionControls(); buildComponentControls();
+  showToast('Theme reset to defaults', 'neutral');
+}
+
+// ═══════════════════════════════════════════════════════════
+// TOAST HELPER
+// ═══════════════════════════════════════════════════════════
+
+function showToast(message, variant = 'primary') {
+  const alert = Object.assign(document.createElement('sl-alert'), {
+    variant, closable: true, duration: 3000,
+    innerHTML: `<sl-icon slot="icon" name="${variant === 'success' ? 'check2-circle' : variant === 'danger' ? 'exclamation-octagon' : 'info-circle'}"></sl-icon>${message}`
+  });
+  document.body.appendChild(alert);
+  customElements.whenDefined('sl-alert').then(() => alert.toast());
+}
+
+// ═══════════════════════════════════════════════════════════
+// COMPONENT SHOWCASE
+// ═══════════════════════════════════════════════════════════
+
+function section(title, ...groups) {
+  return `<section>
+    <h2 class="section-title">${title}</h2>
+    ${groups.join('')}
+  </section>`;
+}
+
+function group(label, content) {
+  return `<div class="demo-group">
+    ${label ? `<div class="demo-group-label">${label}</div>` : ''}
+    ${content}
+  </div>`;
+}
+
+const showcase = [
+
+  // ── Buttons & Actions ────────────────────────────────────
+  section('Buttons &amp; Actions',
+    group('Variants', `<div class="demo-row">
+      <sl-button>Default</sl-button>
+      <sl-button variant="primary">Primary</sl-button>
+      <sl-button variant="success">Success</sl-button>
+      <sl-button variant="neutral">Neutral</sl-button>
+      <sl-button variant="warning">Warning</sl-button>
+      <sl-button variant="danger">Danger</sl-button>
+    </div>`),
+    group('Outline', `<div class="demo-row">
+      <sl-button outline>Default</sl-button>
+      <sl-button variant="primary" outline>Primary</sl-button>
+      <sl-button variant="success" outline>Success</sl-button>
+      <sl-button variant="neutral" outline>Neutral</sl-button>
+      <sl-button variant="warning" outline>Warning</sl-button>
+      <sl-button variant="danger" outline>Danger</sl-button>
+    </div>`),
+    group('Text', `<div class="demo-row">
+      <sl-button variant="text">No background</sl-button>
+      <sl-button variant="text" disabled>Disabled text</sl-button>
+    </div>`),
+    group('Sizes', `<div class="demo-row">
+      <sl-button size="small">Small</sl-button>
+      <sl-button size="medium">Medium</sl-button>
+      <sl-button size="large">Large</sl-button>
+    </div>`),
+    group('Pill &amp; Circle', `<div class="demo-row">
+      <sl-button variant="primary" pill>Pill Button</sl-button>
+      <sl-button variant="primary" size="small" pill>Small Pill</sl-button>
+      <sl-button variant="primary" circle><sl-icon name="gear"></sl-icon></sl-button>
+      <sl-button variant="neutral" circle><sl-icon name="three-dots"></sl-icon></sl-button>
+    </div>`),
+    group('States', `<div class="demo-row">
+      <sl-button loading>Loading</sl-button>
+      <sl-button disabled>Disabled</sl-button>
+      <sl-button variant="primary" href="#" target="_blank">Link</sl-button>
+    </div>`),
+    group('With Icons', `<div class="demo-row">
+      <sl-button variant="primary"><sl-icon slot="prefix" name="cloud-arrow-up"></sl-icon>Upload</sl-button>
+      <sl-button variant="success"><sl-icon slot="suffix" name="check-lg"></sl-icon>Confirm</sl-button>
+      <sl-button><sl-icon slot="prefix" name="arrow-left"></sl-icon><sl-icon slot="suffix" name="arrow-right"></sl-icon>Both</sl-button>
+    </div>`),
+    group('Button Group', `<div class="demo-row">
+      <sl-button-group label="Text alignment">
+        <sl-button><sl-icon name="text-left"></sl-icon></sl-button>
+        <sl-button><sl-icon name="text-center"></sl-icon></sl-button>
+        <sl-button><sl-icon name="text-right"></sl-icon></sl-button>
+      </sl-button-group>
+      <sl-button-group label="Zoom">
+        <sl-button variant="primary" size="small"><sl-icon name="zoom-out"></sl-icon></sl-button>
+        <sl-button variant="primary" size="small"><sl-icon name="search"></sl-icon></sl-button>
+        <sl-button variant="primary" size="small"><sl-icon name="zoom-in"></sl-icon></sl-button>
+      </sl-button-group>
+    </div>`),
+    group('Icon Buttons &amp; Copy', `<div class="demo-row">
+      <sl-icon-button name="gear" label="Settings"></sl-icon-button>
+      <sl-icon-button name="heart" label="Like" style="color:var(--sl-color-danger-600)"></sl-icon-button>
+      <sl-icon-button name="star" label="Favourite" style="font-size:1.5rem"></sl-icon-button>
+      <sl-copy-button value="Copied to clipboard!"></sl-copy-button>
+      <sl-copy-button value="npm install @shoelace-style/shoelace" copy-label="Copy install command"></sl-copy-button>
+    </div>`),
+  ),
+
+  // ── Form Controls ────────────────────────────────────────
+  section('Form Controls',
+    group('Input', `<div class="demo-grid">
+      <sl-input label="Text" placeholder="Enter text…"></sl-input>
+      <sl-input label="Required" required placeholder="This field is required" help-text="You must fill this out."></sl-input>
+      <sl-input type="password" label="Password" password-toggle value="secret123"></sl-input>
+      <sl-input type="search" label="Search" clearable placeholder="Search…"><sl-icon slot="prefix" name="search"></sl-icon></sl-input>
+      <sl-input type="number" label="Number" min="0" max="100" value="42"></sl-input>
+      <sl-input type="date" label="Date"></sl-input>
+      <sl-input type="email" label="Email" placeholder="you@example.com"><sl-icon slot="prefix" name="envelope"></sl-icon></sl-input>
+      <sl-input label="Disabled" disabled value="Disabled value"></sl-input>
+    </div>`),
+    group('Input Sizes', `<div class="demo-col">
+      <sl-input size="small" placeholder="Small input"></sl-input>
+      <sl-input size="medium" placeholder="Medium input"></sl-input>
+      <sl-input size="large" placeholder="Large input"></sl-input>
+    </div>`),
+    group('Textarea', `<div class="demo-grid">
+      <sl-textarea label="Comment" rows="3" placeholder="Share your thoughts…" resize="auto"></sl-textarea>
+      <sl-textarea label="Filled" filled rows="3" placeholder="Filled textarea style"></sl-textarea>
+    </div>`),
+    group('Select', `<div class="demo-grid">
+      <sl-select label="Single select" placeholder="Choose one">
+        <sl-option value="ant">Ant</sl-option>
+        <sl-option value="bee">Bee</sl-option>
+        <sl-option value="butterfly">Butterfly</sl-option>
+        <sl-option value="dragonfly">Dragonfly</sl-option>
+        <sl-option value="firefly">Firefly</sl-option>
+      </sl-select>
+      <sl-select label="Multiple" multiple placeholder="Choose many" max-options-visible="3">
+        <sl-option value="opt1">Option 1</sl-option>
+        <sl-option value="opt2">Option 2</sl-option>
+        <sl-option value="opt3">Option 3</sl-option>
+        <sl-option value="opt4">Option 4</sl-option>
+        <sl-option value="opt5">Option 5</sl-option>
+      </sl-select>
+      <sl-select label="With groups" placeholder="Choose a food">
+        <small slot="label">Custom label slot</small>
+        <sl-option value="apple">🍎 Apple</sl-option>
+        <sl-option value="banana">🍌 Banana</sl-option>
+        <sl-divider></sl-divider>
+        <sl-option value="beef">🥩 Beef</sl-option>
+        <sl-option value="chicken">🍗 Chicken</sl-option>
+      </sl-select>
+    </div>`),
+    group('Checkbox', `<div class="demo-row">
+      <sl-checkbox>Unchecked</sl-checkbox>
+      <sl-checkbox checked>Checked</sl-checkbox>
+      <sl-checkbox indeterminate>Indeterminate</sl-checkbox>
+      <sl-checkbox disabled>Disabled</sl-checkbox>
+      <sl-checkbox checked disabled>Checked + disabled</sl-checkbox>
+    </div>`),
+    group('Radio', `<div class="demo-row" style="align-items:flex-start;gap:2rem">
+      <sl-radio-group label="Fruit" value="cherry">
+        <sl-radio value="apple">Apple</sl-radio>
+        <sl-radio value="cherry">Cherry</sl-radio>
+        <sl-radio value="grape">Grape</sl-radio>
+      </sl-radio-group>
+      <sl-radio-group label="Size" value="m">
+        <sl-radio-button value="s">S</sl-radio-button>
+        <sl-radio-button value="m">M</sl-radio-button>
+        <sl-radio-button value="l">L</sl-radio-button>
+        <sl-radio-button value="xl">XL</sl-radio-button>
+      </sl-radio-group>
+    </div>`),
+    group('Switch &amp; Range', `<div class="demo-row" style="gap:1.5rem;flex-wrap:wrap;align-items:flex-start">
+      <div class="demo-col">
+        <sl-switch>Off by default</sl-switch>
+        <sl-switch checked>On by default</sl-switch>
+        <sl-switch size="large" checked>Large switch</sl-switch>
+      </div>
+      <div style="min-width:240px">
+        <sl-range label="Volume" min="0" max="100" value="50"></sl-range>
+        <sl-range label="Zoom" min="100" max="200" value="125" help-text="50%–200%"></sl-range>
+      </div>
+    </div>`),
+    group('Color Picker', `<div class="demo-row" style="align-items:flex-start;gap:1.5rem">
+      <sl-color-picker label="Pick a color" format="hsl" value="hsl(199deg 89% 48%)"></sl-color-picker>
+      <sl-color-picker label="With swatches" swatches="#e53e3e;#ed8936;#ecc94b;#48bb78;#38b2ac;#4299e1;#667eea;#9f7aea"></sl-color-picker>
+      <sl-color-picker label="No opacity" no-format-toggle format="hex" value="#7c3aed"></sl-color-picker>
+    </div>`),
+  ),
+
+  // ── Badges, Tags & Avatars ───────────────────────────────
+  section('Badges, Tags &amp; Avatars',
+    group('Badge', `<div class="demo-row">
+      <sl-badge variant="primary">Primary</sl-badge>
+      <sl-badge variant="success">Success</sl-badge>
+      <sl-badge variant="neutral">Neutral</sl-badge>
+      <sl-badge variant="warning">Warning</sl-badge>
+      <sl-badge variant="danger">Danger</sl-badge>
+    </div>
+    <div class="demo-row" style="margin-top:.5rem">
+      <sl-badge variant="primary" pill>Pill</sl-badge>
+      <sl-badge variant="danger" pulse>Pulse</sl-badge>
+      <sl-button style="position:relative">
+        Notifications
+        <sl-badge variant="danger" style="position:absolute;top:0;right:0;transform:translate(50%,-50%)">3</sl-badge>
+      </sl-button>
+    </div>`),
+    group('Tag', `<div class="demo-row">
+      <sl-tag variant="primary">Primary</sl-tag>
+      <sl-tag variant="success">Success</sl-tag>
+      <sl-tag variant="neutral">Neutral</sl-tag>
+      <sl-tag variant="warning">Warning</sl-tag>
+      <sl-tag variant="danger">Danger</sl-tag>
+    </div>
+    <div class="demo-row" style="margin-top:.5rem">
+      <sl-tag size="small" removable>Small</sl-tag>
+      <sl-tag size="medium" removable>Medium</sl-tag>
+      <sl-tag size="large" removable>Large</sl-tag>
+      <sl-tag variant="primary" pill removable>Pill</sl-tag>
+    </div>`),
+    group('Avatar', `<div class="avatar-row">
+      <sl-avatar label="User avatar" image="https://images.unsplash.com/photo-1529778873920-4da4926a72c2?w=80&h=80&fit=crop" shape="circle"></sl-avatar>
+      <sl-avatar label="User avatar" image="https://images.unsplash.com/photo-1529778873920-4da4926a72c2?w=80&h=80&fit=crop" shape="rounded"></sl-avatar>
+      <sl-avatar label="User avatar" image="https://images.unsplash.com/photo-1529778873920-4da4926a72c2?w=80&h=80&fit=crop" shape="square"></sl-avatar>
+      <sl-avatar label="AJ" initials="AJ"></sl-avatar>
+      <sl-avatar label="SB" initials="SB" style="--color:var(--sl-color-success-600);--background:var(--sl-color-success-100)"></sl-avatar>
+      <sl-avatar label="icon"></sl-avatar>
+      <sl-avatar label="large" image="https://images.unsplash.com/photo-1529778873920-4da4926a72c2?w=120&h=120&fit=crop" style="--size:4rem"></sl-avatar>
+      <sl-avatar label="small" initials="XS" style="--size:1.5rem;font-size:.5rem"></sl-avatar>
+    </div>`),
+  ),
+
+  // ── Feedback ─────────────────────────────────────────────
+  section('Feedback',
+    group('Alert', `<div class="demo-col">
+      <sl-alert variant="primary" open>
+        <sl-icon slot="icon" name="info-circle"></sl-icon>
+        <strong>Note:</strong> This is a primary alert with an icon.
+      </sl-alert>
+      <sl-alert variant="success" open>
+        <sl-icon slot="icon" name="check2-circle"></sl-icon>
+        <strong>Success!</strong> Your changes have been saved.
+      </sl-alert>
+      <sl-alert variant="neutral" open>
+        <sl-icon slot="icon" name="gear"></sl-icon>
+        <strong>Info:</strong> This is a neutral informational alert.
+      </sl-alert>
+      <sl-alert variant="warning" open>
+        <sl-icon slot="icon" name="exclamation-triangle"></sl-icon>
+        <strong>Warning:</strong> This action may have unintended consequences.
+      </sl-alert>
+      <sl-alert variant="danger" open closable>
+        <sl-icon slot="icon" name="exclamation-octagon"></sl-icon>
+        <strong>Error:</strong> There was a problem processing your request. <em>(closable)</em>
+      </sl-alert>
+    </div>
+    <div class="demo-row" style="margin-top:.75rem">
+      <sl-button variant="primary" size="small" id="btn-toast-demo">Show Toast</sl-button>
+    </div>`),
+    group('Progress', `<div class="progress-col">
+      <sl-progress-bar value="25" style="--height:6px"></sl-progress-bar>
+      <sl-progress-bar value="50"></sl-progress-bar>
+      <sl-progress-bar value="75" style="--height:12px"></sl-progress-bar>
+      <sl-progress-bar value="100" style="--indicator-color:var(--sl-color-success-600)"></sl-progress-bar>
+      <sl-progress-bar indeterminate></sl-progress-bar>
+    </div>
+    <div class="demo-row" style="margin-top:1rem;gap:1rem">
+      <sl-progress-ring value="25"><span style="font-size:.75rem">25%</span></sl-progress-ring>
+      <sl-progress-ring value="50" style="--track-color:var(--sl-color-primary-100)"><span style="font-size:.75rem">50%</span></sl-progress-ring>
+      <sl-progress-ring value="75" style="--size:80px;--track-width:6px"><span style="font-size:.75rem">75%</span></sl-progress-ring>
+      <sl-progress-ring value="100" style="--indicator-color:var(--sl-color-success-600)"><sl-icon name="check-lg"></sl-icon></sl-progress-ring>
+    </div>`),
+    group('Spinner', `<div class="demo-row">
+      <sl-spinner></sl-spinner>
+      <sl-spinner style="font-size:1.5rem"></sl-spinner>
+      <sl-spinner style="font-size:2rem;--track-width:4px"></sl-spinner>
+      <sl-spinner style="font-size:3rem;--indicator-color:var(--sl-color-success-600)"></sl-spinner>
+    </div>`),
+    group('Skeleton', `<div class="demo-grid">
+      <div class="skeleton-group">
+        <sl-skeleton style="width:5rem;height:5rem;--border-radius:50%"></sl-skeleton>
+        <sl-skeleton effect="sheen"></sl-skeleton>
+        <sl-skeleton effect="sheen" style="width:80%"></sl-skeleton>
+        <sl-skeleton effect="sheen" style="width:60%"></sl-skeleton>
+      </div>
+      <div class="skeleton-group">
+        <sl-skeleton style="height:2rem;--border-radius:var(--sl-border-radius-medium)"></sl-skeleton>
+        <sl-skeleton></sl-skeleton>
+        <sl-skeleton style="width:70%"></sl-skeleton>
+        <sl-skeleton></sl-skeleton>
+        <sl-skeleton style="width:85%"></sl-skeleton>
+      </div>
+    </div>`),
+    group('Rating', `<div class="demo-col" style="gap:.75rem">
+      <sl-rating label="Rating" value="3"></sl-rating>
+      <sl-rating label="Max 10" max="10" value="6" precision=".5"></sl-rating>
+      <sl-rating label="Custom" style="--symbol-color-active:var(--sl-color-warning-400)">
+        <sl-icon slot="icon" name="heart-fill"></sl-icon>
+      </sl-rating>
+    </div>`),
+  ),
+
+  // ── Navigation ───────────────────────────────────────────
+  section('Navigation',
+    group('Breadcrumb', `<div class="demo-col">
+      <sl-breadcrumb>
+        <sl-breadcrumb-item href="#">Home</sl-breadcrumb-item>
+        <sl-breadcrumb-item href="#">Products</sl-breadcrumb-item>
+        <sl-breadcrumb-item>Details</sl-breadcrumb-item>
+      </sl-breadcrumb>
+      <sl-breadcrumb>
+        <sl-icon slot="separator" name="chevron-right"></sl-icon>
+        <sl-breadcrumb-item><sl-icon slot="prefix" name="house"></sl-icon>Home</sl-breadcrumb-item>
+        <sl-breadcrumb-item href="#">Library</sl-breadcrumb-item>
+        <sl-breadcrumb-item>Current page</sl-breadcrumb-item>
+      </sl-breadcrumb>
+    </div>`),
+    group('Tabs', `<sl-tab-group>
+      <sl-tab slot="nav" panel="general">General</sl-tab>
+      <sl-tab slot="nav" panel="custom"><sl-icon name="star"></sl-icon> Custom</sl-tab>
+      <sl-tab slot="nav" panel="advanced">Advanced</sl-tab>
+      <sl-tab slot="nav" panel="disabled" disabled>Disabled</sl-tab>
+      <sl-tab-panel name="general"><p style="margin:.5rem 0">General settings and options.</p></sl-tab-panel>
+      <sl-tab-panel name="custom"><p style="margin:.5rem 0">Customise your experience here.</p></sl-tab-panel>
+      <sl-tab-panel name="advanced"><p style="margin:.5rem 0">Advanced configuration options.</p></sl-tab-panel>
+      <sl-tab-panel name="disabled"><p style="margin:.5rem 0">This tab is disabled.</p></sl-tab-panel>
+    </sl-tab-group>
+    <sl-tab-group placement="start" style="margin-top:1rem;--indicator-color:var(--sl-color-primary-500)">
+      <sl-tab slot="nav" panel="left1">Item 1</sl-tab>
+      <sl-tab slot="nav" panel="left2">Item 2</sl-tab>
+      <sl-tab slot="nav" panel="left3">Item 3</sl-tab>
+      <sl-tab-panel name="left1"><p style="padding:.5rem">Left-aligned tabs, panel 1.</p></sl-tab-panel>
+      <sl-tab-panel name="left2"><p style="padding:.5rem">Left-aligned tabs, panel 2.</p></sl-tab-panel>
+      <sl-tab-panel name="left3"><p style="padding:.5rem">Left-aligned tabs, panel 3.</p></sl-tab-panel>
+    </sl-tab-group>`),
+    group('Menu', `<div class="demo-row" style="align-items:flex-start;gap:2rem">
+      <div style="width:220px">
+        <sl-menu style="border:1px solid var(--sl-color-neutral-200);border-radius:var(--sl-border-radius-medium)">
+          <sl-menu-label>Actions</sl-menu-label>
+          <sl-menu-item><sl-icon slot="prefix" name="pencil"></sl-icon>Edit</sl-menu-item>
+          <sl-menu-item><sl-icon slot="prefix" name="clipboard"></sl-icon>Copy</sl-menu-item>
+          <sl-menu-item><sl-icon slot="prefix" name="scissors"></sl-icon>Cut</sl-menu-item>
+          <sl-divider></sl-divider>
+          <sl-menu-label>Danger zone</sl-menu-label>
+          <sl-menu-item type="checkbox" checked>Show hidden files</sl-menu-item>
+          <sl-menu-item variant="danger"><sl-icon slot="prefix" name="trash"></sl-icon>Delete</sl-menu-item>
+        </sl-menu>
+      </div>
+      <sl-dropdown>
+        <sl-button slot="trigger" caret>Open Dropdown</sl-button>
+        <sl-menu>
+          <sl-menu-item value="cut"><sl-icon slot="prefix" name="scissors"></sl-icon>Cut</sl-menu-item>
+          <sl-menu-item value="copy"><sl-icon slot="prefix" name="clipboard"></sl-icon>Copy</sl-menu-item>
+          <sl-menu-item value="paste"><sl-icon slot="prefix" name="clipboard-check"></sl-icon>Paste</sl-menu-item>
+          <sl-divider></sl-divider>
+          <sl-menu-item>
+            More
+            <sl-menu slot="submenu">
+              <sl-menu-item>Select all</sl-menu-item>
+              <sl-menu-item>Deselect all</sl-menu-item>
+            </sl-menu>
+          </sl-menu-item>
+        </sl-menu>
+      </sl-dropdown>
+    </div>`),
+    group('Tree', `<sl-tree style="max-width:280px">
+      <sl-tree-item expanded>
+        <sl-icon name="folder2-open"></sl-icon> Documents
+        <sl-tree-item>
+          <sl-icon name="folder2"></sl-icon> Projects
+          <sl-tree-item><sl-icon name="file-earmark-code"></sl-icon> index.html</sl-tree-item>
+          <sl-tree-item><sl-icon name="file-earmark-code"></sl-icon> app.js</sl-tree-item>
+        </sl-tree-item>
+        <sl-tree-item><sl-icon name="file-earmark-text"></sl-icon> Resume.pdf</sl-tree-item>
+        <sl-tree-item><sl-icon name="file-earmark-image"></sl-icon> Avatar.png</sl-tree-item>
+      </sl-tree-item>
+      <sl-tree-item>
+        <sl-icon name="folder2"></sl-icon> Downloads
+        <sl-tree-item><sl-icon name="file-earmark-zip"></sl-icon> Archive.zip</sl-tree-item>
+      </sl-tree-item>
+    </sl-tree>`),
+  ),
+
+  // ── Overlays & Popups ────────────────────────────────────
+  section('Overlays &amp; Popups',
+    group('Tooltip', `<div class="demo-row">
+      <sl-tooltip content="This is a tooltip">
+        <sl-button>Hover me</sl-button>
+      </sl-tooltip>
+      <sl-tooltip content="Tooltip on top" placement="top">
+        <sl-button variant="neutral">Top</sl-button>
+      </sl-tooltip>
+      <sl-tooltip content="Tooltip on left" placement="left">
+        <sl-button variant="neutral">Left</sl-button>
+      </sl-tooltip>
+      <sl-tooltip content="Tooltip on right" placement="right">
+        <sl-button variant="neutral">Right</sl-button>
+      </sl-tooltip>
+      <sl-tooltip placement="bottom-end">
+        <div slot="content"><strong>Rich content:</strong><br>Tooltips support <em>HTML</em>!</div>
+        <sl-button variant="primary">Rich tooltip</sl-button>
+      </sl-tooltip>
+    </div>`),
+    group('Details / Accordion', `<div style="max-width:500px">
+      <sl-details summary="What is Shoelace?">
+        Shoelace is a forward-thinking library of web components built with a focus on accessibility, customisability, and developer experience.
+      </sl-details>
+      <sl-details summary="Is it free?">
+        Yes! Shoelace is open source and available under the MIT licence. You can use it in personal and commercial projects for free.
+      </sl-details>
+      <sl-details summary="How do I install it?" open>
+        Install via npm: <code>npm install @shoelace-style/shoelace</code>, or use the CDN links from the documentation.
+      </sl-details>
+    </div>`),
+    group('Dialog &amp; Drawer', `<div class="demo-row">
+      <sl-button variant="primary" onclick="document.getElementById('demo-dialog').show()">Open Dialog</sl-button>
+      <sl-button variant="neutral" onclick="document.getElementById('demo-dialog-2').show()">Confirm Dialog</sl-button>
+      <sl-button variant="neutral" onclick="document.getElementById('demo-drawer').show()">Open Drawer</sl-button>
+    </div>`),
+    group('Popup', `<div style="position:relative;height:80px;display:flex;align-items:center;padding:0 2rem">
+      <sl-popup placement="top" active>
+        <sl-badge slot="anchor" variant="primary">Anchor</sl-badge>
+        <div style="background:var(--sl-color-neutral-800);color:white;padding:.25rem .6rem;border-radius:4px;font-size:.8rem;white-space:nowrap">Popup content</div>
+      </sl-popup>
+    </div>`),
+  ),
+
+  // ── Cards & Layout ───────────────────────────────────────
+  section('Cards &amp; Layout',
+    group('Card', `<div class="demo-grid">
+      <sl-card class="card-demo">
+        <div slot="image" style="height:120px;background:linear-gradient(135deg,var(--sl-color-primary-200),var(--sl-color-primary-600));display:flex;align-items:center;justify-content:center;font-size:2rem">🌊</div>
+        <strong>Card with Image</strong><br>
+        <small>A card component with image, body, and footer.</small>
+        <div slot="footer" style="display:flex;justify-content:space-between;align-items:center">
+          <sl-rating value="3" style="font-size:.8rem"></sl-rating>
+          <sl-button variant="primary" size="small">View</sl-button>
+        </div>
+      </sl-card>
+      <sl-card class="card-demo">
+        <strong slot="header">Card Header</strong>
+        This card has a header slot and a footer slot.
+        <div slot="footer">
+          <sl-button variant="neutral" size="small" outline>Cancel</sl-button>
+          <sl-button variant="primary" size="small" style="margin-left:.5rem">Confirm</sl-button>
+        </div>
+      </sl-card>
+      <sl-card>
+        <sl-skeleton style="height:1.2rem;width:60%;margin-bottom:.5rem"></sl-skeleton>
+        <sl-skeleton style="height:.9rem;margin-bottom:.3rem"></sl-skeleton>
+        <sl-skeleton style="height:.9rem;width:80%"></sl-skeleton>
+      </sl-card>
+    </div>`),
+    group('Split Panel', `<div class="split-demo">
+      <sl-split-panel position="35">
+        <div slot="start" class="split-panel-section">
+          <strong>Left pane</strong>
+          <p style="margin:.5rem 0;font-size:.875rem;color:var(--sl-color-neutral-600)">Drag the divider to resize.</p>
+        </div>
+        <div slot="end" class="split-panel-section">
+          <strong>Right pane</strong>
+          <p style="margin:.5rem 0;font-size:.875rem;color:var(--sl-color-neutral-600)">The split panel supports snap positions.</p>
+        </div>
+      </sl-split-panel>
+    </div>`),
+    group('Divider', `<div>
+      <p style="margin:0">Above the divider</p>
+      <sl-divider></sl-divider>
+      <p style="margin:0">Below the divider</p>
+      <sl-divider style="--color:var(--sl-color-primary-300);--width:3px"></sl-divider>
+      <div style="display:flex;align-items:center;gap:.5rem;height:2rem">
+        <span>Left</span>
+        <sl-divider vertical></sl-divider>
+        <span>Middle</span>
+        <sl-divider vertical style="--color:var(--sl-color-danger-400)"></sl-divider>
+        <span>Right</span>
+      </div>
+    </div>`),
+  ),
+
+  // ── Media & Icons ────────────────────────────────────────
+  section('Media &amp; Icons',
+    group('Icons', `<div class="icon-list">
+      ${['alarm','archive','arrow-repeat','bell','bookmark','camera','chat','check2-circle','cloud','code-slash','cpu','cursor','database','download','envelope','eye','fire','flag','folder2','gear','grid','heart','house','image','info-circle','journal','key','lightning','link','list','lock','map','moon','music-note','palette2','pencil','person','phone','pin','play','plus-circle','question-circle','search','send','shield','star','sun','tag','trash','upload','x-circle'].map(n => `<sl-icon name="${n}" title="${n}"></sl-icon>`).join('')}
+    </div>`),
+    group('Carousel', `<sl-carousel class="carousel-demo" pagination navigation loop autoplay autoplay-interval="3000">
+      <sl-carousel-item style="background:linear-gradient(135deg,var(--sl-color-primary-400),var(--sl-color-primary-700))">Slide 1</sl-carousel-item>
+      <sl-carousel-item style="background:linear-gradient(135deg,var(--sl-color-success-400),var(--sl-color-success-700))">Slide 2</sl-carousel-item>
+      <sl-carousel-item style="background:linear-gradient(135deg,var(--sl-color-warning-400),var(--sl-color-warning-700))">Slide 3</sl-carousel-item>
+      <sl-carousel-item style="background:linear-gradient(135deg,var(--sl-color-danger-400),var(--sl-color-danger-700))">Slide 4</sl-carousel-item>
+    </sl-carousel>`),
+    group('Image Comparer', `<sl-image-comparer style="max-width:500px">
+      <img slot="before" src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=300&fit=crop" alt="Greyscale landscape" style="width:100%;filter:grayscale(100%)">
+      <img slot="after"  src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=300&fit=crop" alt="Colour landscape" style="width:100%">
+    </sl-image-comparer>`),
+    group('QR Code', `<div class="qr-row">
+      <sl-qr-code value="https://shoelace.style" label="Shoelace website"></sl-qr-code>
+      <sl-qr-code value="https://github.com/shoelace-style/shoelace" fill="var(--sl-color-primary-600)" background="transparent" label="GitHub" style="--size:120px"></sl-qr-code>
+    </div>`),
+  ),
+
+  // ── Animation ────────────────────────────────────────────
+  section('Animation',
+    group('sl-animation', `<div class="demo-row">
+      <sl-animation name="bounce" duration="2000" iterations="Infinity" play>
+        <sl-icon name="emoji-smile" style="font-size:2rem;color:var(--sl-color-warning-500)"></sl-icon>
+      </sl-animation>
+      <sl-animation name="heartBeat" duration="1500" iterations="Infinity" play>
+        <sl-icon name="heart-fill" style="font-size:2rem;color:var(--sl-color-danger-500)"></sl-icon>
+      </sl-animation>
+      <sl-animation name="tada" duration="2000" iterations="Infinity" play>
+        <sl-icon name="star-fill" style="font-size:2rem;color:var(--sl-color-warning-400)"></sl-icon>
+      </sl-animation>
+      <sl-animation name="flip" duration="2000" iterations="Infinity" play>
+        <sl-avatar label="flip" initials="👾"></sl-avatar>
+      </sl-animation>
+      <sl-animation name="rubberBand" duration="2000" iterations="Infinity" play>
+        <sl-button variant="primary">Rubber band</sl-button>
+      </sl-animation>
+    </div>`),
+  ),
+
+  // ── Utilities ────────────────────────────────────────────
+  section('Format Utilities',
+    group('sl-format-bytes / sl-format-number / sl-format-date / sl-relative-time', `<table class="format-table">
+      <tr><td>1500 bytes</td><td><sl-format-bytes value="1500"></sl-format-bytes></td></tr>
+      <tr><td>1 048 576 bytes</td><td><sl-format-bytes value="1048576"></sl-format-bytes></td></tr>
+      <tr><td>1 000 000 000</td><td><sl-format-number value="1000000000" type="decimal"></sl-format-number></td></tr>
+      <tr><td>0.4225 as %</td><td><sl-format-number value="0.4225" type="percent"></sl-format-number></td></tr>
+      <tr><td>1234.56 USD</td><td><sl-format-number value="1234.56" type="currency" currency="USD" currency-display="symbol"></sl-format-number></td></tr>
+      <tr><td>Today</td><td><sl-format-date month="long" day="numeric" year="numeric"></sl-format-date></td></tr>
+      <tr><td>1 minute ago</td><td><sl-relative-time date="${new Date(Date.now()-60000).toISOString()}"></sl-relative-time></td></tr>
+      <tr><td>2 days ago</td><td><sl-relative-time date="${new Date(Date.now()-172800000).toISOString()}"></sl-relative-time></td></tr>
+      <tr><td>In 3 weeks</td><td><sl-relative-time date="${new Date(Date.now()+1814400000).toISOString()}"></sl-relative-time></td></tr>
+    </table>`),
+  ),
+
+].join('\n');
+
+document.getElementById('showcase').innerHTML = showcase;
+
+// ═══════════════════════════════════════════════════════════
+// DARK MODE
+// ═══════════════════════════════════════════════════════════
+
+function setDarkMode(on) {
+  state.darkMode = on;
+  // Dark theme CSS is always loaded; it only activates via the class on body.
+  document.body.classList.toggle('sl-theme-dark', on);
+  const btn = document.getElementById('btn-dark');
+  btn.setAttribute('name', on ? 'sun' : 'moon');
+  btn.setAttribute('label', on ? 'Light mode' : 'Dark mode');
+}
+
+// ═══════════════════════════════════════════════════════════
+// WIRING
+// ═══════════════════════════════════════════════════════════
+
+window.addEventListener('load', async () => {
+  // Build editor controls
+  buildColorControls();
+  buildFontControls();
+  buildRadiusControls();
+  buildSpacingControls();
+  buildTransitionControls();
+  buildComponentControls();
+
+  // Wire header buttons
+  document.getElementById('btn-edit').addEventListener('click', () => {
+    document.getElementById('theme-drawer').show();
+  });
+  document.getElementById('btn-dark').addEventListener('click', () => setDarkMode(!state.darkMode));
+  document.getElementById('btn-save').addEventListener('click', exportCSS);
+  document.getElementById('btn-drawer-save').addEventListener('click', exportCSS);
+  document.getElementById('btn-reset').addEventListener('click', resetTheme);
+  document.getElementById('btn-toast-demo').addEventListener('click', () =>
+    showToast('This is a toast notification!', 'primary')
+  );
+
+  // Load CSS (header + drawer)
+  const triggerLoad = () => document.getElementById('css-file-input').click();
+  document.getElementById('btn-load').addEventListener('click', triggerLoad);
+  document.getElementById('btn-drawer-load').addEventListener('click', triggerLoad);
+
+  document.getElementById('css-file-input').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => importCSS(ev.target.result);
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  // Load Google Fonts list (non-blocking)
+  loadGoogleFonts().then(() => {
+    // Refresh font pickers if drawer has been opened
+    const fpInputs = document.querySelectorAll('[id^="fp-"]');
+    if (fpInputs.length) buildFontControls();
+  });
+});
+</script>
+</body>
+</html>
